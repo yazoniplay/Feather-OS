@@ -186,3 +186,15 @@
 - [ ] **Step 3: Implement `tools/flash-usb.sh`, write `docs/install.md`, and add Calamares** with an `fstab` template using `noatime`.
 - [ ] **Step 4: Run `bats tests/`.** Expected: PASS.
 - [ ] **Step 5: Commit and push to `main`:** "Add installer, flash script and install guide". Then ask Yazoni to flash the ISO, boot the tablet and report what works.
+
+### Task 11: Web preview of the desktop (added at Yazoni's request)
+
+**Files:**
+- Create: `web/index.html`
+
+**Interfaces:**
+- Produces: a single self-contained page showing the Feather OS look (menu bar, dock, draggable windows, sample Files, preview Terminal, About, Minecraft and Windows Programs windows). It is labelled a preview; nothing in it runs real programs.
+
+- [x] **Step 1: Build the page** with the open-source look from the design (flat, no blur, Inter font, original feather logo and wallpaper, no Apple assets).
+- [x] **Step 2: Verify in a headless browser:** opening Files → Games → `setup.exe` opens the Windows Programs window with the file named; the terminal `neofetch` command prints the CPU; closing a window removes it; no console errors; looked at at 390px width.
+- [x] **Step 3: Commit and push to `main`:** "Add web preview of the Feather OS desktop".
