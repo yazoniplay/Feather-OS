@@ -17,7 +17,11 @@ Core i5-3317U (2 cores / 4 threads, 17W), 4GB RAM shared with the GPU, Intel HD 
 - Mac-style look with the Feather OS name and logo.
 
 ## Look
-The open-source WhiteSur theme and icons, the Plank dock, a slim top bar, the Inter font, and a custom wallpaper, boot screen and login screen. No Apple trademarks or assets (no Apple logo, SF font or Apple wallpapers), and no blur or heavy animations, because the HD 4000 needs the frame rate for games.
+The open-source WhiteSur theme and icons, the Plank dock, a slim top bar, the Inter font, and a custom wallpaper, boot screen and login screen. No Apple trademarks or assets (no Apple logo, SF font or Apple wallpapers).
+
+Top bar: a status area with Wi-Fi, Bluetooth and battery that opens a quick-settings panel (Wi-Fi, Bluetooth, airplane mode, night light, battery saver, glass effects, brightness and volume), plus the clock. An App Library (a searchable grid of all apps) opens from the dock and the Feather menu.
+
+"Liquid glass" (translucent, blurred panels) is wanted. Because blur costs real GPU time on the HD 4000, it is a switch, not a fixed part of the look: on by default, off with battery saver, and off while a game runs. Everything else stays flat with no heavy animations. A web preview (`web/index.html`) shows the intended look.
 
 ## Non-goals
 - Writing a kernel or GPU driver from scratch.
@@ -26,6 +30,7 @@ The open-source WhiteSur theme and icons, the Plank dock, a slim top bar, the In
 
 ## Anti-goals
 - A heavy desktop that eats the RAM we are trying to save.
+- Glass effects left on while gaming, where they would cost frames.
 - Settings tuned for benchmark numbers at the cost of the tablet overheating or becoming unstable.
 
 ## Constraints
@@ -45,6 +50,7 @@ The open-source WhiteSur theme and icons, the Plank dock, a slim top bar, the In
 - Desktop: X11 + XFCE themed to look like macOS.
 - Memory and storage: zram instead of disk swap, noatime, unneeded services disabled.
 - Thermals and CPU: thermald and intel_pstate tuned to avoid throttling.
+- Glass: a lightweight compositor (picom with a blur setting) toggled by a script from the quick-settings panel and from battery saver; the game launcher switches it off while Minecraft or a Wine program runs.
 - Wine: wine-staging with WineD3D.
 - Minecraft: Java with Fabric, Sodium 0.5.x and Lithium on an older Minecraft version, set up by a helper script.
 - Kernel: Debian's kernel first; a trimmed custom kernel only if measurements justify it.
