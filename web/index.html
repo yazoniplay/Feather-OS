@@ -83,6 +83,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <time id="clock"></time>
   </header>
   <div class="menu" id="menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="lib">App Library</button>
     <button type="button" role="menuitem" data-act="about">About Feather OS</button>
     <button type="button" role="menuitem" data-act="hide">Show desktop</button>
   </div>
@@ -114,6 +115,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (hover:hover){.dock button:hover{transform:translateY(-6px) scale(1.12)}.dock button:hover::after,.dock button:focus-visible::after{opacity:1}}
 </style>
   <nav class="dock" aria-label="Dock">
+    <button type="button" data-app="lib" data-label="App Library" aria-label="App Library">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#2a4647"/><g fill="#ecd3a8"><rect x="10" y="10" width="12" height="12" rx="3.500"/><rect x="26" y="10" width="12" height="12" rx="3.500"/><rect x="10" y="26" width="12" height="12" rx="3.500"/><rect x="26" y="26" width="12" height="12" rx="3.500"/></g></svg>
+      <span class="dot"></span>
+    </button>
     <button type="button" data-app="files" data-label="Files" aria-label="Files">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#ecd3a8"/><path d="M10 17a3 3 0 0 1 3-3h7l3 4h12a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#1f4a46"/></svg>
       <span class="dot"></span>
@@ -166,6 +171,25 @@ svg[hidden]{display:none}
 .desktop.glass .dock{background-color:rgba(246,244,238,.14);border-color:rgba(255,255,255,.4)}
 .desktop.glass .title{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);background:rgba(236,233,223,.62)}
 </style>
+<style>
+.lib{position:absolute;inset:var(--bar-h) 0 0 0;z-index:1100;display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px 16px 96px;overflow:auto;background:rgba(20,41,42,.94);color:#f6f4ee}
+.lib[hidden]{display:none}
+.desktop.glass .lib{background:rgba(20,41,42,.4);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6)}
+.lib input{width:min(360px,100%);padding:9px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.14);color:#f6f4ee;font:inherit}
+.lib input::placeholder{color:rgba(246,244,238,.65)}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:20px 8px;width:min(640px,100%)}
+.libapp{display:flex;flex-direction:column;align-items:center;gap:7px;padding:6px;border:0;border-radius:12px;background:transparent;color:inherit}
+.libapp:hover{background:rgba(255,255,255,.1)}
+.libapp[hidden]{display:none}
+.libapp svg{width:62px;height:62px}
+.libapp span{font-size:12px;text-align:center}
+.lib-empty{opacity:.8}
+</style>
+  <section class="lib" id="lib" role="dialog" aria-label="App Library" hidden>
+    <input id="libSearch" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
+    <div class="lib-grid" id="libGrid"></div>
+    <p class="lib-empty" id="libEmpty" hidden>No apps match that search.</p>
+  </section>
   <section class="cc" id="cc" role="dialog" aria-label="Quick settings" hidden>
     <div class="tiles">
       <button class="tile" type="button" data-key="wifi" aria-pressed="true"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.800 6.200a9 9 0 0 1 12.400 0M4.200 8.800a5.600 5.600 0 0 1 7.600 0M6.600 11.300a2.200 2.200 0 0 1 2.800 0" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/><circle cx="8" cy="13.600" r="1.100" fill="currentColor"/></svg></span><span class="t1">Wi-Fi</span><span class="t2" data-sub="wifi"></span></button>
@@ -471,7 +495,7 @@ svg[hidden]{display:none}
 
   /* ---------- Dock, menu, clock ---------- */
   document.querySelectorAll('.dock button').forEach(function (b) {
-    b.addEventListener('click', function () { openApp(b.dataset.app); });
+    b.addEventListener('click', function () { if (b.dataset.app === 'lib') toggleLib(); else openApp(b.dataset.app); });
   });
 
   function setMenu(open) {
@@ -480,10 +504,11 @@ svg[hidden]{display:none}
   }
   logoBtn.addEventListener('click', function (e) { e.stopPropagation(); setCC(false); setMenu(menu.hidden); });
   document.addEventListener('click', function () { setMenu(false); setCC(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); setCC(false); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); setCC(false); setLib(false); } });
   menu.addEventListener('click', function (e) {
     var act = e.target.closest('button') && e.target.closest('button').dataset.act;
     if (act === 'about') openApp('about');
+    if (act === 'lib') toggleLib(true);
     if (act === 'hide') { Object.keys(wins).forEach(function (k) { wins[k].el.hidden = true; }); refreshState(); }
     setMenu(false);
   });
@@ -561,7 +586,7 @@ svg[hidden]{display:none}
     render();
   }
 
-  statusBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(false); setCC(cc.hidden); });
+  statusBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(false); setLib(false); setCC(cc.hidden); });
   cc.addEventListener('click', function (e) { e.stopPropagation(); });
   document.querySelectorAll('.tile').forEach(function (t) {
     t.addEventListener('click', function () { toggle(t.dataset.key); });
@@ -596,6 +621,57 @@ svg[hidden]{display:none}
     }).catch(function () { /* keep the example value */ });
   }
   render();
+
+  /* ---------- App Library ---------- */
+  var lib = $('#lib');
+  var libGrid = $('#libGrid');
+  var libSearch = $('#libSearch');
+
+  function buildLib() {
+    Object.keys(APPS).forEach(function (id) {
+      var b = el('button', 'libapp');
+      b.type = 'button';
+      b.dataset.app = id;
+      b.dataset.title = APPS[id].title;
+      b.append(document.querySelector('.dock [data-app="' + id + '"] svg').cloneNode(true), el('span', null, APPS[id].title));
+      b.addEventListener('click', function () { setLib(false); openApp(id); });
+      libGrid.append(b);
+    });
+  }
+
+  function filterLib() {
+    var q = libSearch.value.trim().toLowerCase();
+    var shown = 0;
+    libGrid.querySelectorAll('.libapp').forEach(function (b) {
+      var match = b.dataset.title.toLowerCase().indexOf(q) !== -1;
+      b.hidden = !match;
+      if (match) shown += 1;
+    });
+    $('#libEmpty').hidden = shown > 0;
+  }
+
+  function setLib(open) {
+    lib.hidden = !open;
+    if (!open) return;
+    setCC(false);
+    setMenu(false);
+    libSearch.value = '';
+    filterLib();
+    if (window.matchMedia('(hover:hover)').matches) libSearch.focus();
+  }
+
+  function toggleLib(force) { setLib(typeof force === 'boolean' ? force : lib.hidden); }
+
+  libSearch.addEventListener('input', filterLib);
+  libSearch.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var first = libGrid.querySelector('.libapp:not([hidden])');
+    if (first) first.click();
+  });
+  lib.addEventListener('click', function (e) {
+    if (!e.target.closest('.libapp') && e.target !== libSearch) setLib(false);
+  });
+  buildLib();
 
   openApp('about');
 })();
