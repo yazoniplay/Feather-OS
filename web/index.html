@@ -251,6 +251,7 @@ svg[hidden]{display:none}
 .win.snap-quarter{width:50%!important;height:50%!important;max-height:none!important;border-radius:0}
 .win.snap-tl{left:0!important;top:0!important}.win.snap-tr{left:50%!important;top:0!important}
 .win.snap-bl{left:0!important;top:50%!important}.win.snap-br{left:50%!important;top:50%!important}
+ .desktop.dark-mode .win{background:#202a2a;color:#edf2ed}.desktop.dark-mode .title{background:#293737;border-color:#3a4948}.desktop.dark-mode .muted{color:#aab8b3}.desktop.game-mode .win,.desktop.game-mode .dock button{transition:none!important;animation:none!important}.desktop.game-mode .bar,.desktop.game-mode .dock,.desktop.game-mode .cc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media(max-width:640px){.notifications{top:calc(var(--bar-h) + 5px)}.search-panel{top:12%}}
 </style>
 <script>
@@ -311,7 +312,7 @@ svg[hidden]{display:none}
     win.addEventListener('pointerdown', function () { focusWin(id); });
     c.addEventListener('click', function () { closeWin(id); });
     m.addEventListener('click', function () { win.hidden = true; refreshState(); });
-    z.addEventListener('click', function () { win.classList.toggle('max'); });
+    z.addEventListener('click', function () { win.classList.remove('snap-half','snap-left','snap-right','snap-quarter','snap-tl','snap-tr','snap-bl','snap-br'); win.classList.toggle('max'); });
     enableDrag(win, bar);
     focusWin(id);
   }
@@ -623,6 +624,7 @@ svg[hidden]{display:none}
   function render() {
     desk.classList.toggle('glass', state.glass);
     desk.classList.toggle('dark-mode', state.dark);
+    desk.classList.toggle('game-mode', state.game);
     $('#icoWifi').classList.toggle('off', !state.wifi);
     if (state.bt) $('#icoBt').removeAttribute('hidden'); else $('#icoBt').setAttribute('hidden', '');
     document.querySelectorAll('.tile').forEach(function (t) {
