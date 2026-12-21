@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </defs>
 </svg>
 
-<div class="desktop" id="desktop">
+<div class="desktop glass" id="desktop">
 <style>
 .desktop{position:absolute;inset:0;overflow:hidden}
 .wallpaper{position:absolute;inset:0;width:100%;height:100%}
@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .spacer{flex:1}
 .tag{font-size:11px;font-weight:500;padding:1px 7px;border:1px solid rgba(246,244,238,.4);border-radius:999px;color:#ecd3a8}
 .bar time{font-variant-numeric:tabular-nums;white-space:nowrap}
-.menu{position:absolute;top:var(--bar-h);left:6px;z-index:1001;min-width:190px;padding:5px;background:var(--paper);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 10px 24px rgba(0,0,0,.35)}
+.menu{position:absolute;top:var(--bar-h);left:6px;z-index:1001;min-width:190px;padding:5px;background:#1d3536;color:#f6f4ee;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 10px 24px rgba(0,0,0,.35)}
 .menu[hidden]{display:none}
 .menu button{display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:5px;background:transparent}
 .menu button:hover,.menu button:focus-visible{background:var(--sage);color:#fff;outline:0}
@@ -74,6 +74,12 @@ button{font:inherit;color:inherit;cursor:pointer}
     <span class="appname" id="appName">Desktop</span>
     <span class="spacer"></span>
     <span class="tag">Preview</span>
+    <button class="status" id="statusBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="cc" aria-label="Quick settings">
+      <svg id="icoWifi" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M1.800 6.200a9 9 0 0 1 12.400 0M4.200 8.800a5.600 5.600 0 0 1 7.600 0M6.600 11.300a2.200 2.200 0 0 1 2.800 0" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/><circle cx="8" cy="13.600" r="1.100" fill="currentColor"/></svg>
+      <svg id="icoBt" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.500 5l7 6-3.500 3V2l3.500 3-7 6" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg id="icoBat" viewBox="0 0 26 14" width="26" height="14" aria-hidden="true"><rect x=".75" y=".75" width="22" height="12.500" rx="3.200" fill="none" stroke="currentColor" stroke-width="1.300" opacity=".75"/><rect x="24" y="4.500" width="1.800" height="5" rx=".9" fill="currentColor" opacity=".75"/><rect id="batFill" x="2.300" y="2.300" width="19" height="9.400" rx="1.800" fill="currentColor"/><path id="batBolt" d="M13.200 2.600 8.600 8h3.100l-.9 3.400L15.400 6h-3.100z" fill="#14292a" style="display:none"/></svg>
+      <span id="batPct">82%</span>
+    </button>
     <time id="clock"></time>
   </header>
   <div class="menu" id="menu" role="menu" hidden>
@@ -129,6 +135,50 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span class="dot"></span>
     </button>
   </nav>
+<style>
+.status{display:flex;align-items:center;gap:8px;height:24px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#f6f4ee}
+.status:hover,.status[aria-expanded="true"]{background:rgba(246,244,238,.18)}
+.status #batPct{font-variant-numeric:tabular-nums}
+.status svg.off{opacity:.4}
+svg[hidden]{display:none}
+.status[data-bat="saver"] #batFill{fill:#f4bf4f}
+.status[data-bat="low"] #batFill{fill:#ec6a5e}
+.cc{position:absolute;top:calc(var(--bar-h) + 6px);right:8px;z-index:1002;display:grid;gap:12px;width:min(340px,calc(100% - 16px));max-height:calc(100% - 100px);overflow:auto;padding:12px;border-radius:18px;background:#1d3536;color:#f6f4ee;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.cc[hidden]{display:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;min-height:58px;padding:10px;border:0;border-radius:14px;background:rgba(255,255,255,.1);text-align:left}
+.tile:hover{background:rgba(255,255,255,.16)}
+.tile .ti{grid-row:1/3;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.14)}
+.tile[aria-pressed="true"] .ti{background:var(--sage);color:#fff}
+.tile .ti svg{width:18px;height:18px}
+.tile .t1{font-weight:600;line-height:1.2}
+.tile .t2{font-size:11px;line-height:1.2;opacity:.75}
+.slider{display:grid;grid-template-columns:22px 1fr 36px;align-items:center;gap:10px}
+.slider svg{width:20px;height:20px;opacity:.85}
+.slider input{width:100%;accent-color:#3b9b85}
+.slider output{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;opacity:.8}
+.cc-foot{display:grid;gap:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);font-size:12px}
+.cc-foot span:last-child{opacity:.7}
+/* Liquid glass: translucent, blurred, with a soft highlight along the top edge. Only applied while .glass is on. */
+.desktop.glass .bar,.desktop.glass .dock,.desktop.glass .menu,.desktop.glass .cc{-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);background-image:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,.04) 42%,rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.25)}
+.desktop.glass .bar{background-color:rgba(20,41,42,.28)}
+.desktop.glass .menu,.desktop.glass .cc{background-color:rgba(20,41,42,.5)}
+.desktop.glass .dock{background-color:rgba(246,244,238,.14);border-color:rgba(255,255,255,.4)}
+.desktop.glass .title{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);background:rgba(236,233,223,.62)}
+</style>
+  <section class="cc" id="cc" role="dialog" aria-label="Quick settings" hidden>
+    <div class="tiles">
+      <button class="tile" type="button" data-key="wifi" aria-pressed="true"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.800 6.200a9 9 0 0 1 12.400 0M4.200 8.800a5.600 5.600 0 0 1 7.600 0M6.600 11.300a2.200 2.200 0 0 1 2.800 0" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/><circle cx="8" cy="13.600" r="1.100" fill="currentColor"/></svg></span><span class="t1">Wi-Fi</span><span class="t2" data-sub="wifi"></span></button>
+      <button class="tile" type="button" data-key="bt" aria-pressed="true"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.500 5l7 6-3.500 3V2l3.500 3-7 6" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t1">Bluetooth</span><span class="t2" data-sub="bt"></span></button>
+      <button class="tile" type="button" data-key="air" aria-pressed="false"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14.500 7.500 9.500 8 7 14l-1.200-.5L6.600 8 2.500 8.500 1.500 7.200l1.200-.6L6.600 6.600 5.200 2.200 6.400 1.600 9.700 6.400 13.500 6z" fill="currentColor"/></svg></span><span class="t1">Airplane mode</span><span class="t2" data-sub="air"></span></button>
+      <button class="tile" type="button" data-key="night" aria-pressed="false"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.500 10.500A5.500 5.500 0 0 1 5.500 3.500a5.500 5.500 0 1 0 7 7z" fill="currentColor"/></svg></span><span class="t1">Night light</span><span class="t2" data-sub="night"></span></button>
+      <button class="tile" type="button" data-key="saver" aria-pressed="false"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3C7 3 3.500 6 3.500 10.500c0 1 .3 1.900.8 2.500C9 12.500 12.500 9.500 13 3z" fill="currentColor"/><path d="M3.500 13.500 8.500 8" stroke="#1d3536" stroke-width="1" stroke-linecap="round" fill="none"/></svg></span><span class="t1">Battery saver</span><span class="t2" data-sub="saver"></span></button>
+      <button class="tile" type="button" data-key="glass" aria-pressed="true"><span class="ti"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500 14 8l-6 6.500L2 8z" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M2 8h12" stroke="currentColor" stroke-width="1.100"/></svg></span><span class="t1">Glass effects</span><span class="t2" data-sub="glass"></span></button>
+    </div>
+    <div class="slider"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.400 1.400M11.600 11.600 13 13M3 13l1.400-1.400M11.600 4.400 13 3" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/></svg><input id="bright" type="range" min="30" max="100" value="100" aria-label="Brightness"><output id="brightVal">100%</output></div>
+    <div class="slider"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.500L8 3v10L4.500 10H2z" fill="currentColor"/><path d="M10.500 5.500a3.500 3.500 0 0 1 0 5M12.300 3.800a6 6 0 0 1 0 8.400" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/></svg><input id="vol" type="range" min="0" max="100" value="60" aria-label="Volume"><output id="volVal">60%</output></div>
+    <div class="cc-foot"><span id="ccBat">Battery</span><span>Glass uses more graphics power. Feather OS will turn it off while a game runs.</span></div>
+  </section>
 </div>
 
 <script>
@@ -428,9 +478,9 @@ button{font:inherit;color:inherit;cursor:pointer}
     menu.hidden = !open;
     logoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  logoBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); });
-  document.addEventListener('click', function () { setMenu(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  logoBtn.addEventListener('click', function (e) { e.stopPropagation(); setCC(false); setMenu(menu.hidden); });
+  document.addEventListener('click', function () { setMenu(false); setCC(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); setCC(false); } });
   menu.addEventListener('click', function (e) {
     var act = e.target.closest('button') && e.target.closest('button').dataset.act;
     if (act === 'about') openApp('about');
@@ -443,6 +493,109 @@ button{font:inherit;color:inherit;cursor:pointer}
   function tick() { var d = new Date(); clock.textContent = fmt.format(d); clock.dateTime = d.toISOString(); }
   tick();
   setInterval(tick, 15000);
+
+  /* ---------- Quick settings ---------- */
+  var desk = $('#desktop');
+  var cc = $('#cc');
+  var statusBtn = $('#statusBtn');
+  var state = { wifi: true, bt: true, air: false, night: false, saver: false, glass: true, bright: 100, vol: 60 };
+  var glassBeforeSaver = true;
+  var battery = { level: 0.82, charging: false, real: false };
+  var SUB = {
+    wifi: function () { return state.wifi ? 'Home network (example)' : 'Off'; },
+    bt: function () { return state.bt ? 'On' : 'Off'; },
+    air: function () { return state.air ? 'On' : 'Off'; },
+    night: function () { return state.night ? 'On' : 'Off'; },
+    saver: function () { return state.saver ? 'On, glass off' : 'Off'; },
+    glass: function () { return state.glass ? 'On' : 'Off'; }
+  };
+
+  function setCC(open) {
+    if (!cc) return;
+    cc.hidden = !open;
+    statusBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function renderBattery() {
+    var pct = Math.round(battery.level * 100);
+    $('#batPct').textContent = pct + '%';
+    $('#batFill').setAttribute('width', String(Math.max(1, Math.round(19 * battery.level))));
+    $('#batBolt').style.display = battery.charging ? '' : 'none';
+    var low = pct <= 20 && !battery.charging;
+    statusBtn.dataset.bat = state.saver ? 'saver' : (low ? 'low' : 'ok');
+    $('#ccBat').textContent = 'Battery ' + pct + '%' + (battery.charging ? ', charging' : '') + (battery.real ? '' : ' (example value)');
+  }
+
+  function render() {
+    desk.classList.toggle('glass', state.glass);
+    $('#icoWifi').classList.toggle('off', !state.wifi);
+    if (state.bt) $('#icoBt').removeAttribute('hidden'); else $('#icoBt').setAttribute('hidden', '');
+    document.querySelectorAll('.tile').forEach(function (t) {
+      t.setAttribute('aria-pressed', state[t.dataset.key] ? 'true' : 'false');
+      t.querySelector('[data-sub]').textContent = SUB[t.dataset.key]();
+    });
+    var f = [];
+    if (state.bright < 100) f.push('brightness(' + (state.bright / 100) + ')');
+    if (state.night) f.push('sepia(.35) saturate(1.1)');
+    desk.style.filter = f.join(' ');
+    renderBattery();
+  }
+
+  function toggle(key) {
+    if (key === 'air') {
+      state.air = !state.air;
+      state.wifi = !state.air;
+      state.bt = !state.air;
+    } else if ((key === 'wifi' || key === 'bt') && state.air) {
+      state.air = false;
+      state[key] = true;
+    } else if (key === 'saver') {
+      state.saver = !state.saver;
+      if (state.saver) { glassBeforeSaver = state.glass; state.glass = false; } else { state.glass = glassBeforeSaver; }
+    } else if (key === 'glass' && state.saver) {
+      state.saver = false;
+      state.glass = true;
+    } else {
+      state[key] = !state[key];
+    }
+    render();
+  }
+
+  statusBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(false); setCC(cc.hidden); });
+  cc.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.querySelectorAll('.tile').forEach(function (t) {
+    t.addEventListener('click', function () { toggle(t.dataset.key); });
+  });
+  $('#bright').addEventListener('input', function (e) {
+    state.bright = +e.target.value;
+    $('#brightVal').textContent = state.bright + '%';
+    render();
+  });
+  var vol = $('#vol');
+  vol.addEventListener('input', function () { state.vol = +vol.value; $('#volVal').textContent = vol.value + '%'; });
+  vol.addEventListener('change', function () {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC(), osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = 660;
+      gain.gain.value = Math.max(0.0001, (state.vol / 100) * 0.15);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.12);
+      osc.onended = function () { ctx.close(); };
+    } catch (err) { /* audio refused: the slider still works */ }
+  });
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) {
+      battery.real = true;
+      var sync = function () { battery.level = b.level; battery.charging = b.charging; renderBattery(); };
+      sync();
+      b.addEventListener('levelchange', sync);
+      b.addEventListener('chargingchange', sync);
+    }).catch(function () { /* keep the example value */ });
+  }
+  render();
 
   openApp('about');
 })();
