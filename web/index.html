@@ -80,6 +80,8 @@ button{font:inherit;color:inherit;cursor:pointer}
       <svg id="icoBat" viewBox="0 0 26 14" width="26" height="14" aria-hidden="true"><rect x=".75" y=".75" width="22" height="12.500" rx="3.200" fill="none" stroke="currentColor" stroke-width="1.300" opacity=".75"/><rect x="24" y="4.500" width="1.800" height="5" rx=".9" fill="currentColor" opacity=".75"/><rect id="batFill" x="2.300" y="2.300" width="19" height="9.400" rx="1.800" fill="currentColor"/><path id="batBolt" d="M13.200 2.600 8.600 8h3.100l-.9 3.400L15.400 6h-3.100z" fill="#14292a" style="display:none"/></svg>
       <span id="batPct">82%</span>
     </button>
+    <button class="bar-btn" id="searchBtn" type="button" aria-label="Search" title="Search (Ctrl+K)">⌕</button>
+    <button class="bar-btn" id="notifyBtn" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications (Win+N)">♧<span id="notifyCount" class="notify-count" hidden>0</span></button>
     <time id="clock"></time>
   </header>
   <div class="menu" id="menu" role="menu" hidden>
@@ -134,6 +136,9 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button type="button" data-app="wine" data-label="Windows Programs" aria-label="Windows Programs">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#7a2e3c"/><path d="M16 11h16c0 10-3.500 15-8 15s-8-5-8-15z" fill="#f6e3bd"/><path d="M24 26v10M17 37h14" stroke="#f6e3bd" stroke-width="3" stroke-linecap="round"/></svg>
       <span class="dot"></span>
+    </button>
+    <button type="button" data-app="settings" data-label="Settings" aria-label="Settings">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#d9e0dc"/><path d="M24 10v4m0 20v4m14-14h-4M14 24h-4m24-10-3 3M17 31l-3 3m20 0-3-3M17 17l-3-3" stroke="#1f4a46" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="8" fill="none" stroke="#1f4a46" stroke-width="3"/></svg><span class="dot"></span>
     </button>
     <button type="button" data-app="about" data-label="About Feather OS" aria-label="About Feather OS">
       <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#f6f4ee"/><g transform="translate(9 9)" style="color:#3b9b85;--feather-line:#f6f4ee"><use href="#feather" width="30" height="30"/></g></svg>
@@ -201,10 +206,53 @@ svg[hidden]{display:none}
     </div>
     <div class="slider"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.400 1.400M11.600 11.600 13 13M3 13l1.400-1.400M11.600 4.400 13 3" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/></svg><input id="bright" type="range" min="30" max="100" value="100" aria-label="Brightness"><output id="brightVal">100%</output></div>
     <div class="slider"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.500L8 3v10L4.500 10H2z" fill="currentColor"/><path d="M10.500 5.500a3.500 3.500 0 0 1 0 5M12.300 3.800a6 6 0 0 1 0 8.400" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/></svg><input id="vol" type="range" min="0" max="100" value="60" aria-label="Volume"><output id="volVal">60%</output></div>
-    <div class="cc-foot"><span id="ccBat">Battery</span><span>Glass uses more graphics power. Feather OS will turn it off while a game runs.</span></div>
+    <div class="tiles">
+      <button class="tile" type="button" data-key="dnd" aria-pressed="false"><span class="ti">◐</span><span class="t1">Do Not Disturb</span><span class="t2" data-sub="dnd">Off</span></button>
+      <button class="tile" type="button" data-key="game" aria-pressed="false"><span class="ti">▣</span><span class="t1">Game Mode</span><span class="t2" data-sub="game">Off</span></button>
+      <button class="tile" type="button" data-key="dark" aria-pressed="false"><span class="ti">◑</span><span class="t1">Dark Mode</span><span class="t2" data-sub="dark">Off</span></button>
+    </div>
+    <div class="cc-foot"><span id="ccBat">Battery</span><span>Game Mode reduces visual effects and suppresses notifications. Hardware performance controls require the installed OS.</span></div>
+  </section>
+  <section class="search-panel" id="searchPanel" role="dialog" aria-label="Search Feather OS" hidden>
+    <div class="search-head"><span>⌕</span><input id="systemSearch" type="search" placeholder="Search apps, settings and actions…" autocomplete="off" aria-label="Search apps, settings and actions"><kbd>ESC</kbd></div>
+    <div class="search-results" id="searchResults"></div><div class="search-hint">Search apps and settings · Enter to open</div>
+  </section>
+  <section class="notifications" id="notifications" role="dialog" aria-label="Notification centre" hidden>
+    <div class="panel-heading"><strong>Notifications</strong><button type="button" id="clearNotifications">Clear all</button></div>
+    <div id="notificationList" class="notification-list"><p class="empty-note">You're all caught up.</p></div>
+    <div class="panel-footer"><button type="button" id="toggleDnd">Do Not Disturb: Off</button><button type="button" id="openNotificationSettings">Notification settings</button></div>
   </section>
 </div>
-
+<style>
+.notify-count{position:absolute;top:0;right:0;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#ec6a5e;color:#fff;font-size:9px;line-height:15px}
+.search-panel,.notifications{position:absolute;z-index:1200;color:#f6f4ee;background:rgba(22,42,42,.96);border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 48px rgba(0,0,0,.4);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.search-panel{top:18%;left:50%;transform:translateX(-50%);width:min(580px,calc(100% - 24px));border-radius:18px;overflow:hidden}
+.search-panel[hidden],.notifications[hidden]{display:none}
+.search-head{display:flex;align-items:center;gap:12px;padding:15px 17px;border-bottom:1px solid rgba(255,255,255,.13);font-size:20px}
+.search-head input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:500 16px var(--font)}
+.search-head input::placeholder{color:rgba(246,244,238,.55)}
+.search-head kbd{font:11px var(--mono);padding:3px 6px;border:1px solid rgba(255,255,255,.2);border-radius:5px;opacity:.7}
+.search-results{max-height:340px;overflow:auto;padding:7px}
+.search-result{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:left}
+.search-result:hover,.search-result:focus{background:rgba(255,255,255,.12);outline:0}
+.search-result .sr-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.12);font-size:16px}
+.search-result small{display:block;opacity:.6;font-size:11px}
+.search-hint{padding:9px 16px;border-top:1px solid rgba(255,255,255,.12);font-size:11px;opacity:.65}
+.notifications{top:calc(var(--bar-h) + 7px);right:8px;width:min(360px,calc(100% - 16px));max-height:calc(100% - 90px);overflow:auto;padding:14px;border-radius:17px}
+.panel-heading,.panel-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panel-heading button,.panel-footer button{border:0;border-radius:7px;padding:6px 8px;background:rgba(255,255,255,.1);color:inherit;font-size:11px}
+.notification-list{display:grid;gap:8px;margin:12px 0;max-height:340px;overflow:auto}
+.notice{padding:11px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:rgba(255,255,255,.07)}
+.notice strong{display:block;font-size:12px}.notice p{margin-top:4px;font-size:12px;opacity:.8}.notice small{display:block;margin-top:6px;opacity:.55;font-size:10px}
+.empty-note{text-align:center;padding:24px 8px;opacity:.65}
+.panel-footer{padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+.win.snap-half{width:50%!important;height:calc(100% - 78px)!important;max-height:none!important;border-radius:0}
+.win.snap-left{left:0!important;top:0!important}.win.snap-right{left:50%!important;top:0!important}
+.win.snap-quarter{width:50%!important;height:50%!important;max-height:none!important;border-radius:0}
+.win.snap-tl{left:0!important;top:0!important}.win.snap-tr{left:50%!important;top:0!important}
+.win.snap-bl{left:0!important;top:50%!important}.win.snap-br{left:50%!important;top:50%!important}
+@media(max-width:640px){.notifications{top:calc(var(--bar-h) + 5px)}.search-panel{top:12%}}
+</style>
 <script>
 (function () {
   'use strict';
@@ -288,6 +336,7 @@ svg[hidden]{display:none}
     appName.textContent = focusedId && !wins[focusedId].el.hidden ? APPS[focusedId].title : 'Desktop';
   }
 
+  function snapWin(win,x,y){win.classList.remove('snap-half','snap-left','snap-right','snap-quarter','snap-tl','snap-tr','snap-bl','snap-br','max');var w=layer.clientWidth,h=layer.clientHeight,edge=28;if(y<edge&&x<edge*2)win.classList.add('snap-quarter','snap-tl');else if(y<edge&&x>w-edge*2)win.classList.add('snap-quarter','snap-tr');else if(y>h-edge&&x<edge*2)win.classList.add('snap-quarter','snap-bl');else if(y>h-edge&&x>w-edge*2)win.classList.add('snap-quarter','snap-br');else if(x<edge)win.classList.add('snap-half','snap-left');else if(x>w-edge)win.classList.add('snap-half','snap-right');else if(y<edge)win.classList.add('max');}
   function enableDrag(win, handle) {
     var active = false, sx = 0, sy = 0, ox = 0, oy = 0;
     handle.addEventListener('pointerdown', function (e) {
@@ -303,7 +352,7 @@ svg[hidden]{display:none}
       win.style.left = nx + 'px';
       win.style.top = ny + 'px';
     });
-    var stop = function () { active = false; };
+    var stop = function (e) { if (!active) return; active = false; if (e && e.type === 'pointerup') { var rect=layer.getBoundingClientRect(); snapWin(win,e.clientX-rect.left,e.clientY-rect.top); } };
     handle.addEventListener('pointerup', stop);
     handle.addEventListener('pointercancel', stop);
   }
@@ -485,12 +534,24 @@ svg[hidden]{display:none}
     return { update: function (o) { if (o.file) show(o.file); } };
   }
 
+
+  function buildSettings(body) {
+    var heading=el('div');heading.style.cssText='font-size:18px;font-weight:600;margin-bottom:12px';heading.textContent='System Settings';
+    var layout=el('div');layout.style.cssText='display:grid;grid-template-columns:130px 1fr;gap:14px;min-height:320px';
+    var nav=el('div');nav.style.cssText='display:grid;align-content:start;gap:4px';var content=el('div');content.style.cssText='min-width:0';
+    var pages={Personalisation:[['Liquid glass effects','glass'],['Dark appearance','dark']],Display:[['Brightness','bright'],['Night light','night']],Sound:[['Volume','vol']],Notifications:[['Do Not Disturb','dnd']],Gaming:[['Game Mode','game']]};
+    function showPage(name){content.textContent='';var h=el('h3',null,name);h.style.cssText='font-size:15px;margin-bottom:12px';content.append(h);(pages[name]||[]).forEach(function(item){var row=el('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)';row.append(el('span',null,item[0]));var key=item[1];if(key==='bright'||key==='vol'){var range=el('input');range.type='range';range.min=0;range.max=100;range.value=state[key];range.style.width='130px';range.addEventListener('input',function(){state[key]=+range.value;if(key==='bright'){$('#bright').value=range.value;$('#brightVal').textContent=range.value+'%';}else{$('#vol').value=range.value;$('#volVal').textContent=range.value+'%';}render();});row.append(range);}else{var btn=el('button',null,state[key]?'On':'Off');btn.type='button';btn.style.cssText='padding:5px 12px;border:1px solid var(--line);border-radius:7px;background:#fff';btn.addEventListener('click',function(){toggle(key);btn.textContent=state[key]?'On':'Off';});row.append(btn);}content.append(row);});}
+    Object.keys(pages).forEach(function(name){var b=el('button',null,name);b.type='button';b.style.cssText='padding:8px;border:0;border-radius:7px;background:transparent;text-align:left';b.addEventListener('click',function(){nav.querySelectorAll('button').forEach(function(x){x.style.background='transparent';});b.style.background='#e8e5db';showPage(name);});nav.append(b);});
+    nav.firstChild.click();layout.append(nav,content);body.append(heading,layout);
+  }
+
   var APPS = {
     about: { title: 'About Feather OS', w: 380, build: buildAbout },
     files: { title: 'Files', w: 420, build: buildFiles },
     terminal: { title: 'Terminal', w: 470, build: buildTerminal },
     minecraft: { title: 'Feather Minecraft', w: 380, build: buildMinecraft },
-    wine: { title: 'Windows Programs', w: 380, build: buildWine }
+    wine: { title: 'Windows Programs', w: 380, build: buildWine },
+    settings: { title: 'Settings', w: 520, build: buildSettings }
   };
 
   /* ---------- Dock, menu, clock ---------- */
@@ -504,7 +565,12 @@ svg[hidden]{display:none}
   }
   logoBtn.addEventListener('click', function (e) { e.stopPropagation(); setCC(false); setMenu(menu.hidden); });
   document.addEventListener('click', function () { setMenu(false); setCC(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); setCC(false); setLib(false); } });
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSearch(true);}
+    if(e.key==='Escape'){setMenu(false);setCC(false);setLib(false);setSearch(false);setNotifications(false);}
+    if(e.metaKey&&e.key.toLowerCase()==='n'){e.preventDefault();setNotifications(true);}
+    if(e.metaKey&&e.key.toLowerCase()==='i'){e.preventDefault();openApp('settings');}
+  });
   menu.addEventListener('click', function (e) {
     var act = e.target.closest('button') && e.target.closest('button').dataset.act;
     if (act === 'about') openApp('about');
@@ -523,7 +589,7 @@ svg[hidden]{display:none}
   var desk = $('#desktop');
   var cc = $('#cc');
   var statusBtn = $('#statusBtn');
-  var state = { wifi: true, bt: true, air: false, night: false, saver: false, glass: true, bright: 100, vol: 60 };
+  var state = { wifi: true, bt: true, air: false, night: false, saver: false, glass: true, bright: 100, vol: 60, dnd: false, game: false, dark: false };
   var glassBeforeSaver = true;
   var battery = { level: 0.82, charging: false, real: false };
   var SUB = {
@@ -532,7 +598,10 @@ svg[hidden]{display:none}
     air: function () { return state.air ? 'On' : 'Off'; },
     night: function () { return state.night ? 'On' : 'Off'; },
     saver: function () { return state.saver ? 'On, glass off' : 'Off'; },
-    glass: function () { return state.glass ? 'On' : 'Off'; }
+    glass: function () { return state.glass ? 'On' : 'Off'; },
+    dnd: function () { return state.dnd ? 'On' : 'Off'; },
+    game: function () { return state.game ? 'On' : 'Off'; },
+    dark: function () { return state.dark ? 'On' : 'Off'; }
   };
 
   function setCC(open) {
@@ -553,6 +622,7 @@ svg[hidden]{display:none}
 
   function render() {
     desk.classList.toggle('glass', state.glass);
+    desk.classList.toggle('dark-mode', state.dark);
     $('#icoWifi').classList.toggle('off', !state.wifi);
     if (state.bt) $('#icoBt').removeAttribute('hidden'); else $('#icoBt').setAttribute('hidden', '');
     document.querySelectorAll('.tile').forEach(function (t) {
@@ -574,6 +644,10 @@ svg[hidden]{display:none}
     } else if ((key === 'wifi' || key === 'bt') && state.air) {
       state.air = false;
       state[key] = true;
+    } else if (key === 'game') {
+      state.game = !state.game;
+      if (state.game) { glassBeforeSaver = state.glass; state.glass = false; state.dnd = true; }
+      else { state.glass = glassBeforeSaver; }
     } else if (key === 'saver') {
       state.saver = !state.saver;
       if (state.saver) { glassBeforeSaver = state.glass; state.glass = false; } else { state.glass = glassBeforeSaver; }
@@ -585,6 +659,24 @@ svg[hidden]{display:none}
     }
     render();
   }
+
+  var notifyBtn=$('#notifyBtn'),notifications=$('#notifications'),searchPanel=$('#searchPanel'),systemSearch=$('#systemSearch');
+  var notices=[];
+  function renderNotices(){var list=$('#notificationList');list.textContent='';if(!notices.length)list.append(el('p','empty-note',"You're all caught up."));notices.forEach(function(n,index){var card=el('article','notice');card.append(el('strong',null,n.title),el('p',null,n.message),el('small',null,n.time));var close=el('button',null,'Dismiss');close.type='button';close.style.cssText='margin-top:7px;border:0;border-radius:6px;padding:4px 7px;background:rgba(255,255,255,.12);color:inherit;font-size:10px';close.addEventListener('click',function(){notices.splice(index,1);renderNotices();});card.append(close);list.append(card);});$('#notifyCount').textContent=notices.length;$('#notifyCount').hidden=!notices.length;$('#toggleDnd').textContent='Do Not Disturb: '+(state.dnd?'On':'Off');}
+  function pushNotification(title,message){if(state.dnd||state.game)return;notices.unshift({title:title,message:message,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});notices=notices.slice(0,12);renderNotices();}
+  function setNotifications(open){notifications.hidden=!open;notifyBtn.setAttribute('aria-expanded',open?'true':'false');}
+  notifyBtn.addEventListener('click',function(e){e.stopPropagation();setCC(false);setMenu(false);setLib(false);setSearch(false);setNotifications(notifications.hidden);});
+  notifications.addEventListener('click',function(e){e.stopPropagation();});
+  $('#clearNotifications').addEventListener('click',function(){notices=[];renderNotices();});
+  $('#toggleDnd').addEventListener('click',function(){toggle('dnd');renderNotices();render();});
+  $('#openNotificationSettings').addEventListener('click',function(){setNotifications(false);openApp('settings');});
+  function setSearch(open){searchPanel.hidden=!open;if(open){setCC(false);setMenu(false);setLib(false);setNotifications(false);systemSearch.value='';renderSearch();systemSearch.focus();}}
+  function renderSearch(){var q=systemSearch.value.trim().toLowerCase(),results=$('#searchResults');results.textContent='';var entries=Object.keys(APPS).map(function(id){return{title:APPS[id].title,kind:'App',id:id,icon:'◈'};});entries=entries.concat([{title:'Notification settings',kind:'Setting',id:'settings',icon:'♧'},{title:'Game Mode',kind:'Setting',id:'game',icon:'▣'},{title:'Do Not Disturb',kind:'Setting',id:'dnd',icon:'◐'},{title:'Quick Settings',kind:'System',id:'quick',icon:'☷'}]);entries.filter(function(x){return !q||x.title.toLowerCase().indexOf(q)!==-1;}).forEach(function(x){var b=el('button','search-result');b.type='button';var ic=el('span','sr-icon',x.icon),wrap=el('span');wrap.append(el('span',null,x.title),el('small',null,x.kind));b.append(ic,wrap);b.addEventListener('click',function(){setSearch(false);if(x.id==='quick')setCC(true);else if(x.id==='game'||x.id==='dnd'){toggle(x.id);render();}else openApp(x.id);});results.append(b);});if(!results.children.length)results.append(el('p','empty-note','No results found.'));}
+  systemSearch.addEventListener('input',renderSearch);systemSearch.addEventListener('keydown',function(e){if(e.key==='Enter'){var first=$('#searchResults .search-result');if(first)first.click();}});
+  searchPanel.addEventListener('click',function(e){e.stopPropagation();});
+  $('#searchBtn').addEventListener('click',function(e){e.stopPropagation();setSearch(searchPanel.hidden);});
+  document.addEventListener('click',function(){setSearch(false);setNotifications(false);});
+  $('#notifyCount').hidden=true;renderNotices();pushNotification('Welcome to Feather OS','Your desktop preview is ready.');
 
   statusBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(false); setLib(false); setCC(cc.hidden); });
   cc.addEventListener('click', function (e) { e.stopPropagation(); });
