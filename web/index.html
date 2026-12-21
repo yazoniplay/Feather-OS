@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feather OS preview</title>
+<meta name="claude:search" content="An interactive web preview of Feather OS, a lightweight Mac-styled Linux for the 2013 Surface Pro 1. You can open and drag windows, browse a small file manager, type in a preview terminal and read the system details. It looks like a flat macOS-style desktop with a menu bar and a dock over a dusk landscape wallpaper. Also known as a desktop mockup or OS demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one full-screen desktop. Menu bar on top, draggable windows in the middle, dock at the bottom. Single theme by choice: this is one OS look. */
+:root{
+  --night:#14292a; --pine:#1f4a46; --sage:#3b9b85; --sand:#ecd3a8; --paper:#f6f4ee; --ink:#18262a; --muted:#5f6f74; --line:#dcd8cd;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --bar-h:28px; color-scheme:light;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--night);color:var(--ink);font:400 13px/1.45 var(--font);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="feather" viewBox="0 0 28 28">
+      <path d="M22 3C12 4 5.500 11 6.500 24c8.500-.5 15-5.500 16.800-13.200.7-2.600.5-5.600-1.300-7.800z" fill="currentColor"/>
+      <path d="M6.500 24 18 11" fill="none" stroke="var(--feather-line,#14292a)" stroke-width="1.600" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="desktop" id="desktop">
+<style>
+.desktop{position:absolute;inset:0;overflow:hidden}
+.wallpaper{position:absolute;inset:0;width:100%;height:100%}
+</style>
+  <svg class="wallpaper" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#14292a"/>
+        <stop offset=".45" stop-color="#2f6660"/>
+        <stop offset=".72" stop-color="#cfc59f"/>
+        <stop offset="1" stop-color="#ecd3a8"/>
+      </linearGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <circle cx="1090" cy="520" r="74" fill="#f6e3bd" opacity=".92"/>
+    <path d="M0 620C250 540 480 600 760 560S1250 520 1600 600V900H0Z" fill="#2f625c"/>
+    <path d="M0 700C300 640 560 720 900 670S1400 640 1600 700V900H0Z" fill="#234c49"/>
+    <path d="M0 790C350 740 700 810 1050 770S1450 750 1600 790V900H0Z" fill="#173533"/>
+  </svg>
+
+<style>
+.bar{position:absolute;top:0;left:0;right:0;height:var(--bar-h);z-index:1000;display:flex;align-items:center;gap:6px;padding:0 8px;background:rgba(20,41,42,.78);color:#f6f4ee;font-weight:500}
+.bar-btn{display:grid;place-items:center;width:28px;height:24px;border:0;border-radius:6px;background:transparent;color:#f6f4ee}
+.bar-btn:hover,.bar-btn[aria-expanded="true"]{background:rgba(246,244,238,.18)}
+.bar-btn svg{width:16px;height:16px;--feather-line:#14292a}
+.appname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{flex:1}
+.tag{font-size:11px;font-weight:500;padding:1px 7px;border:1px solid rgba(246,244,238,.4);border-radius:999px;color:#ecd3a8}
+.bar time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.menu{position:absolute;top:var(--bar-h);left:6px;z-index:1001;min-width:190px;padding:5px;background:var(--paper);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 10px 24px rgba(0,0,0,.35)}
+.menu[hidden]{display:none}
+.menu button{display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-radius:5px;background:transparent}
+.menu button:hover,.menu button:focus-visible{background:var(--sage);color:#fff;outline:0}
+</style>
+  <header class="bar">
+    <button class="bar-btn" id="logoBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Feather menu"><svg><use href="#feather"/></svg></button>
+    <span class="appname" id="appName">Desktop</span>
+    <span class="spacer"></span>
+    <span class="tag">Preview</span>
+    <time id="clock"></time>
+  </header>
+  <div class="menu" id="menu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="about">About Feather OS</button>
+    <button type="button" role="menuitem" data-act="hide">Show desktop</button>
+  </div>
+
+<style>
+#windows{position:absolute;inset:var(--bar-h) 0 0 0}
+.win{position:absolute;display:flex;flex-direction:column;min-width:240px;max-width:calc(100% - 16px);max-height:calc(100% - 84px);background:var(--paper);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.22),0 6px 18px rgba(0,0,0,.28)}
+.win.focus{box-shadow:0 0 0 1px rgba(0,0,0,.3),0 14px 34px rgba(0,0,0,.45)}
+.win[hidden]{display:none}
+.win.max{left:0!important;top:0!important;width:100%!important;max-width:none;max-height:none;height:calc(100% - 78px);border-radius:0}
+.title{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;background:#e8e5db;border-bottom:1px solid var(--line);touch-action:none;user-select:none;cursor:grab}
+.lights{display:flex;gap:8px}
+.light{width:14px;height:14px;border:0;border-radius:50%;padding:0}
+.light.c{background:#ec6a5e}.light.m{background:#f4bf4f}.light.z{background:#61c554}
+.title h2{flex:1;margin-right:46px;text-align:center;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-body{flex:1;min-height:0;overflow:auto;padding:14px}
+.win-body.flush{padding:0}
+.muted{color:var(--muted)}
+</style>
+  <main id="windows"></main>
+
+<style>
+.dock{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;display:flex;gap:10px;padding:8px 10px 10px;background:rgba(246,244,238,.3);border:1px solid rgba(255,255,255,.28);border-radius:18px}
+.dock button{position:relative;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:transparent;transition:transform .12s ease}
+.dock button svg{width:46px;height:46px;display:block}
+.dock button::after{content:attr(data-label);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:3px 8px;border-radius:6px;background:rgba(20,41,42,.92);color:#f6f4ee;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none}
+.dock .dot{position:absolute;bottom:-7px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#f6f4ee;opacity:0}
+.dock .run .dot{opacity:.95}
+@media (hover:hover){.dock button:hover{transform:translateY(-6px) scale(1.12)}.dock button:hover::after,.dock button:focus-visible::after{opacity:1}}
+</style>
+  <nav class="dock" aria-label="Dock">
+    <button type="button" data-app="files" data-label="Files" aria-label="Files">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#ecd3a8"/><path d="M10 17a3 3 0 0 1 3-3h7l3 4h12a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#1f4a46"/></svg>
+      <span class="dot"></span>
+    </button>
+    <button type="button" data-app="terminal" data-label="Terminal" aria-label="Terminal">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#14292a"/><path d="M14 17l8 7-8 7" fill="none" stroke="#3b9b85" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 32h9" stroke="#ecd3a8" stroke-width="3.500" stroke-linecap="round"/></svg>
+      <span class="dot"></span>
+    </button>
+    <button type="button" data-app="minecraft" data-label="Feather Minecraft" aria-label="Feather Minecraft">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#3d6b34"/><path d="M24 10l13 7v14l-13 7-13-7V17z" fill="#6aa84f"/><path d="M24 24v14l-13-7V17z" fill="#4a7f3b"/><path d="M24 24v14l13-7V17z" fill="#33592c"/></svg>
+      <span class="dot"></span>
+    </button>
+    <button type="button" data-app="wine" data-label="Windows Programs" aria-label="Windows Programs">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#7a2e3c"/><path d="M16 11h16c0 10-3.500 15-8 15s-8-5-8-15z" fill="#f6e3bd"/><path d="M24 26v10M17 37h14" stroke="#f6e3bd" stroke-width="3" stroke-linecap="round"/></svg>
+      <span class="dot"></span>
+    </button>
+    <button type="button" data-app="about" data-label="About Feather OS" aria-label="About Feather OS">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#f6f4ee"/><g transform="translate(9 9)" style="color:#3b9b85;--feather-line:#f6f4ee"><use href="#feather" width="30" height="30"/></g></svg>
+      <span class="dot"></span>
+    </button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var layer = $('#windows');
+  var appName = $('#appName');
+  var menu = $('#menu');
+  var logoBtn = $('#logoBtn');
+  var wins = {};
+  var zTop = 10;
+  var spawned = 0;
+  var focusedId = null;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- Window manager ---------- */
+  function openApp(id, opts) {
+    var w = wins[id];
+    if (w) {
+      w.el.hidden = false;
+      if (w.api && w.api.update && opts) w.api.update(opts);
+      focusWin(id);
+      return;
+    }
+    var def = APPS[id];
+    var win = el('section', 'win');
+    win.setAttribute('role', 'dialog');
+    win.setAttribute('aria-label', def.title);
+
+    var bar = el('div', 'title');
+    var lights = el('div', 'lights');
+    var c = el('button', 'light c'); c.type = 'button'; c.setAttribute('aria-label', 'Close ' + def.title);
+    var m = el('button', 'light m'); m.type = 'button'; m.setAttribute('aria-label', 'Minimize ' + def.title);
+    var z = el('button', 'light z'); z.type = 'button'; z.setAttribute('aria-label', 'Zoom ' + def.title);
+    lights.append(c, m, z);
+    bar.append(lights, el('h2', null, def.title));
+
+    var body = el('div', 'win-body' + (def.flush ? ' flush' : ''));
+    win.append(bar, body);
+    layer.append(win);
+
+    var narrow = window.innerWidth < 640;
+    var width = narrow ? window.innerWidth - 16 : Math.min(def.w, window.innerWidth - 16);
+    win.style.width = width + 'px';
+    var step = spawned % 5;
+    win.style.left = (narrow ? 8 : 40 + step * 30) + 'px';
+    win.style.top = (14 + step * 30) + 'px';
+    spawned += 1;
+
+    wins[id] = { el: win, api: def.build(body, opts || {}) };
+    win.addEventListener('pointerdown', function () { focusWin(id); });
+    c.addEventListener('click', function () { closeWin(id); });
+    m.addEventListener('click', function () { win.hidden = true; refreshState(); });
+    z.addEventListener('click', function () { win.classList.toggle('max'); });
+    enableDrag(win, bar);
+    focusWin(id);
+  }
+
+  function focusWin(id) {
+    zTop += 1;
+    wins[id].el.style.zIndex = zTop;
+    focusedId = id;
+    refreshState();
+  }
+
+  function closeWin(id) {
+    wins[id].el.remove();
+    delete wins[id];
+    if (focusedId === id) focusedId = null;
+    refreshState();
+  }
+
+  function refreshState() {
+    Object.keys(wins).forEach(function (k) { wins[k].el.classList.toggle('focus', k === focusedId && !wins[k].el.hidden); });
+    document.querySelectorAll('.dock button').forEach(function (b) { b.classList.toggle('run', !!wins[b.dataset.app]); });
+    appName.textContent = focusedId && !wins[focusedId].el.hidden ? APPS[focusedId].title : 'Desktop';
+  }
+
+  function enableDrag(win, handle) {
+    var active = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.lights') || win.classList.contains('max')) return;
+      active = true; sx = e.clientX; sy = e.clientY; ox = win.offsetLeft; oy = win.offsetTop;
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove', function (e) {
+      if (!active) return;
+      var nx = ox + e.clientX - sx, ny = oy + e.clientY - sy;
+      nx = Math.min(Math.max(nx, 80 - win.offsetWidth), layer.clientWidth - 80);
+      ny = Math.min(Math.max(ny, 0), layer.clientHeight - 36);
+      win.style.left = nx + 'px';
+      win.style.top = ny + 'px';
+    });
+    var stop = function () { active = false; };
+    handle.addEventListener('pointerup', stop);
+    handle.addEventListener('pointercancel', stop);
+  }
+
+  /* ---------- Apps ---------- */
+  function buildAbout(body) {
+    var head = el('div');
+    head.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:12px';
+    head.innerHTML = '<svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#14292a"/><g transform="translate(9 9)" style="color:#3b9b85;--feather-line:#14292a"><use href="#feather" width="30" height="30"/></g></svg>';
+    var t = el('div');
+    t.append(el('div', null, 'Feather OS'), el('div', 'muted', 'Preview build. Not installable yet.'));
+    t.firstChild.style.cssText = 'font-size:18px;font-weight:600';
+    head.append(t);
+
+    var rows = [
+      ['Built for', 'Surface Pro 1 (2013): Core i5-3317U, 4 GB RAM, Intel HD 4000'],
+      ['Base', 'Debian stable'],
+      ['Desktop', 'XFCE with the WhiteSur theme and the Plank dock'],
+      ['Font', 'Inter'],
+      ['Windows programs', 'Wine, using the WineD3D renderer'],
+      ['Minecraft', 'Java with Fabric, Sodium 0.5.x and Lithium'],
+      ['Target', 'Minecraft at 100 fps, 720p, low render distance. A goal, not yet measured.']
+    ];
+    var dl = el('dl');
+    dl.style.cssText = 'display:grid;grid-template-columns:auto 1fr;gap:6px 14px';
+    rows.forEach(function (r) {
+      var dt = el('dt', 'muted', r[0]); var dd = el('dd', null, r[1]);
+      dd.style.marginLeft = '0';
+      dl.append(dt, dd);
+    });
+    body.append(head, dl);
+  }
+
+  var FS = { name: 'Home', kind: 'dir', children: [
+    { name: 'Documents', kind: 'dir', children: [] },
+    { name: 'Downloads', kind: 'dir', children: [{ name: 'installer.exe', kind: 'exe' }] },
+    { name: 'Games', kind: 'dir', children: [
+      { name: 'Feather Minecraft', kind: 'app', app: 'minecraft' },
+      { name: 'setup.exe', kind: 'exe' }
+    ] }
+  ] };
+
+  function buildFiles(body) {
+    body.classList.add('flush');
+    var path = [FS];
+    var tools = el('div');
+    tools.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)';
+    var back = el('button', null, '\u2039 Back');
+    back.type = 'button';
+    back.style.cssText = 'padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:#fff';
+    var crumb = el('span', 'muted');
+    tools.append(back, crumb);
+    var list = el('ul');
+    list.style.cssText = 'list-style:none;padding:6px';
+    body.append(tools, list);
+
+    function glyph(kind) {
+      return kind === 'dir' ? '\ud83d\udcc1' : kind === 'exe' ? '\u25a6' : '\u25a3';
+    }
+    function render() {
+      var cur = path[path.length - 1];
+      crumb.textContent = path.map(function (p) { return p.name; }).join(' / ');
+      back.disabled = path.length === 1;
+      back.style.opacity = back.disabled ? '.45' : '1';
+      list.textContent = '';
+      if (!cur.children.length) {
+        var empty = el('li', 'muted', 'This folder is empty.');
+        empty.style.padding = '18px 10px';
+        list.append(empty);
+        return;
+      }
+      cur.children.forEach(function (item) {
+        var li = el('li');
+        var b = el('button');
+        b.type = 'button';
+        b.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;text-align:left';
+        b.onmouseenter = function () { b.style.background = '#e8e5db'; };
+        b.onmouseleave = function () { b.style.background = 'transparent'; };
+        b.append(el('span', null, glyph(item.kind)), el('span', null, item.name));
+        b.addEventListener('click', function () {
+          if (item.kind === 'dir') { path.push(item); render(); }
+          else if (item.kind === 'app') openApp(item.app);
+          else openApp('wine', { file: item.name });
+        });
+        li.append(b);
+        list.append(li);
+      });
+    }
+    back.addEventListener('click', function () { if (path.length > 1) { path.pop(); render(); } });
+    render();
+  }
+
+  function buildTerminal(body) {
+    body.style.cssText = 'background:#14292a;color:#e8f1ec;font:13px/1.5 ' + getComputedStyle(document.documentElement).getPropertyValue('--mono') + ';height:260px';
+    var out = el('div');
+    var form = el('form');
+    form.style.cssText = 'display:flex;gap:8px;align-items:center';
+    var prompt = el('span', null, 'feather@surface:~$');
+    prompt.style.color = '#7fd1b9';
+    var input = el('input');
+    input.id = 'term-input';
+    input.setAttribute('aria-label', 'Terminal command');
+    input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false;
+    input.style.cssText = 'flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit';
+    form.append(prompt, input);
+    body.append(out, form);
+
+    function print(text) {
+      var p = el('pre', null, text);
+      p.style.cssText = 'white-space:pre-wrap;font:inherit;margin:0';
+      out.append(p);
+    }
+    print('Preview terminal. Output is an example, nothing here runs. Type "help".');
+
+    var COMMANDS = {
+      help: function () { return 'help  neofetch  ls  echo  date  clear'; },
+      ls: function () { return 'Documents  Downloads  Games'; },
+      date: function () { return new Date().toString(); },
+      neofetch: function () {
+        return [
+          'feather@surface', '---------------',
+          'OS: Feather OS (preview)', 'Base: Debian stable', 'Desktop: XFCE + WhiteSur + Plank',
+          'CPU: Intel Core i5-3317U', 'GPU: Intel HD 4000', 'Memory: 4 GB'
+        ].join('\n');
+      }
+    };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var line = input.value.trim();
+      input.value = '';
+      if (!line) return;
+      print('feather@surface:~$ ' + line);
+      var parts = line.split(/\s+/), cmd = parts[0];
+      if (cmd === 'clear') { out.textContent = ''; }
+      else if (cmd === 'echo') { print(parts.slice(1).join(' ')); }
+      else if (COMMANDS[cmd]) { print(COMMANDS[cmd]()); }
+      else { print(cmd + ': command not found'); }
+      body.scrollTop = body.scrollHeight;
+    });
+    return { update: function () { input.focus(); } };
+  }
+
+  function buildMinecraft(body) {
+    var h = el('div', null, 'Feather Minecraft');
+    h.style.cssText = 'font-size:16px;font-weight:600;margin-bottom:2px';
+    body.append(h, el('p', 'muted', 'Java Edition instance, made by feather-minecraft-setup'));
+    var dl = el('dl');
+    dl.style.cssText = 'display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0';
+    [['Minecraft', '1.20.1'], ['Loader', 'Fabric'], ['Mods', 'Sodium 0.5.x, Lithium, Fabric API'], ['Suggested', '720p, render distance 6 to 8']].forEach(function (r) {
+      var dd = el('dd', null, r[1]); dd.style.marginLeft = '0';
+      dl.append(el('dt', 'muted', r[0]), dd);
+    });
+    var why = el('p', 'muted', 'Newer Sodium versions need OpenGL 4.6 and refuse the Intel HD 4000. Sodium 0.5.x on an older Minecraft version is the one that fits.');
+    var play = el('button', null, 'Play (not available in the preview)');
+    play.type = 'button'; play.disabled = true;
+    play.style.cssText = 'margin-top:12px;padding:7px 14px;border:0;border-radius:7px;background:var(--line);color:var(--muted);cursor:not-allowed';
+    body.append(dl, why, play);
+  }
+
+  function buildWine(body, opts) {
+    body.append(el('p', null, 'Feather OS runs Windows programs through Wine. Pick a .exe file to see how it would open.'));
+    var label = el('label', null, 'Choose a .exe file');
+    label.htmlFor = 'exe-input';
+    label.style.cssText = 'display:block;margin:12px 0 4px;font-weight:600';
+    var input = el('input'); input.type = 'file'; input.id = 'exe-input'; input.accept = '.exe';
+    var result = el('p', 'muted');
+    result.setAttribute('aria-live', 'polite');
+    result.style.marginTop = '12px';
+    body.append(label, input, result);
+    function show(name, size) {
+      result.textContent = name + (size ? ' (' + Math.max(1, Math.round(size / 1024)) + ' KB)' : '') +
+        ' would open with Wine. Nothing runs in this preview.';
+    }
+    input.addEventListener('change', function () {
+      var f = input.files && input.files[0];
+      if (f) show(f.name, f.size);
+    });
+    if (opts.file) show(opts.file);
+    return { update: function (o) { if (o.file) show(o.file); } };
+  }
+
+  var APPS = {
+    about: { title: 'About Feather OS', w: 380, build: buildAbout },
+    files: { title: 'Files', w: 420, build: buildFiles },
+    terminal: { title: 'Terminal', w: 470, build: buildTerminal },
+    minecraft: { title: 'Feather Minecraft', w: 380, build: buildMinecraft },
+    wine: { title: 'Windows Programs', w: 380, build: buildWine }
+  };
+
+  /* ---------- Dock, menu, clock ---------- */
+  document.querySelectorAll('.dock button').forEach(function (b) {
+    b.addEventListener('click', function () { openApp(b.dataset.app); });
+  });
+
+  function setMenu(open) {
+    menu.hidden = !open;
+    logoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  logoBtn.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); });
+  document.addEventListener('click', function () { setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  menu.addEventListener('click', function (e) {
+    var act = e.target.closest('button') && e.target.closest('button').dataset.act;
+    if (act === 'about') openApp('about');
+    if (act === 'hide') { Object.keys(wins).forEach(function (k) { wins[k].el.hidden = true; }); refreshState(); }
+    setMenu(false);
+  });
+
+  var clock = $('#clock');
+  var fmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  function tick() { var d = new Date(); clock.textContent = fmt.format(d); clock.dateTime = d.toISOString(); }
+  tick();
+  setInterval(tick, 15000);
+
+  openApp('about');
+})();
+</script>
+</body>
+</html>
